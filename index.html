@@ -1,0 +1,728 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>HackLab Bank — Laboratorio de Pentesting Web</title>
+<meta name="description" content="Laboratorio educativo de ciberseguridad. Aplicación web intencionalmente vulnerable para practicar pentesting de forma legal y ética.">
+<meta name="robots" content="noindex, nofollow">
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+:root {
+  --bg: #0a0e1a;
+  --surface: #111827;
+  --surface2: #1a2235;
+  --accent: #3b82f6;
+  --accent2: #10b981;
+  --warn: #f59e0b;
+  --danger: #ef4444;
+  --text: #f1f5f9;
+  --muted: #94a3b8;
+  --border: #1e3a5f;
+}
+body { font-family: 'Segoe UI', system-ui, sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; }
+
+/* ===== DISCLAIMER BANNER ===== */
+#disclaimer-overlay {
+  position: fixed; inset: 0; z-index: 9999;
+  background: rgba(0,0,0,0.92);
+  display: flex; align-items: center; justify-content: center;
+  padding: 1rem;
+}
+.disclaimer-box {
+  background: #0f172a;
+  border: 2px solid var(--warn);
+  border-radius: 16px;
+  max-width: 640px;
+  width: 100%;
+  padding: 2.5rem;
+  box-shadow: 0 0 60px rgba(245,158,11,0.15);
+}
+.disclaimer-box .icon { font-size: 3rem; text-align: center; margin-bottom: 1rem; }
+.disclaimer-box h1 { font-size: 1.4rem; color: var(--warn); text-align: center; margin-bottom: 0.5rem; }
+.disclaimer-box .subtitle { text-align: center; color: var(--muted); font-size: 0.88rem; margin-bottom: 1.5rem; }
+.disclaimer-box ul { list-style: none; margin-bottom: 1.5rem; }
+.disclaimer-box ul li { padding: 0.45rem 0; font-size: 0.9rem; color: #cbd5e1; border-bottom: 1px solid rgba(255,255,255,0.05); display: flex; gap: 0.7rem; }
+.disclaimer-box ul li:last-child { border: none; }
+.disclaimer-checkbox { display: flex; align-items: flex-start; gap: 0.7rem; background: rgba(245,158,11,0.08); border: 1px solid rgba(245,158,11,0.25); border-radius: 10px; padding: 1rem; margin-bottom: 1.2rem; cursor: pointer; }
+.disclaimer-checkbox input { width: 18px; height: 18px; margin-top: 2px; accent-color: var(--warn); flex-shrink: 0; cursor: pointer; }
+.disclaimer-checkbox label { font-size: 0.85rem; color: #e2e8f0; cursor: pointer; line-height: 1.5; }
+#btn-accept {
+  width: 100%; padding: 0.9rem; background: var(--warn); color: #000;
+  font-weight: 700; font-size: 1rem; border: none; border-radius: 10px;
+  cursor: pointer; opacity: 0.4; pointer-events: none; transition: opacity 0.3s;
+}
+#btn-accept.ready { opacity: 1; pointer-events: all; }
+#btn-accept.ready:hover { background: #d97706; }
+
+/* ===== TOP WARNING BAR ===== */
+#warning-bar {
+  background: linear-gradient(90deg, #78350f, #92400e);
+  border-bottom: 1px solid var(--warn);
+  padding: 0.5rem 1.5rem;
+  display: flex; align-items: center; justify-content: center; gap: 0.8rem;
+  font-size: 0.82rem; color: #fde68a; text-align: center;
+}
+#warning-bar strong { color: #fbbf24; }
+
+/* ===== NAV ===== */
+nav {
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  padding: 0.9rem 2rem;
+  display: flex; align-items: center; justify-content: space-between;
+}
+.logo { font-size: 1.3rem; font-weight: 700; color: var(--accent); }
+.logo span { color: var(--accent2); }
+.logo .lab-badge { font-size: 0.6rem; background: var(--warn); color: #000; border-radius: 4px; padding: 2px 6px; margin-left: 8px; vertical-align: middle; font-weight: 800; letter-spacing: 0.5px; }
+nav a { color: var(--muted); text-decoration: none; margin-left: 1.2rem; font-size: 0.88rem; transition: color 0.2s; }
+nav a:hover { color: var(--text); }
+
+/* ===== LAYOUT ===== */
+.container { max-width: 1100px; margin: 0 auto; padding: 2rem; }
+.page { display: none; }
+.page.active { display: block; }
+
+/* ===== CARDS / FORMS ===== */
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 2rem; margin-bottom: 1.5rem; }
+.card h2 { font-size: 1.1rem; margin-bottom: 1.5rem; color: var(--accent); display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
+.form-group { margin-bottom: 1.2rem; }
+label { display: block; font-size: 0.82rem; color: var(--muted); margin-bottom: 0.4rem; }
+input[type=text], input[type=password], input[type=email], input[type=number], textarea, select {
+  width: 100%; background: var(--surface2); border: 1px solid var(--border);
+  border-radius: 8px; padding: 0.7rem 1rem; color: var(--text); font-size: 0.93rem;
+  outline: none; transition: border-color 0.2s;
+}
+input:focus, textarea:focus, select:focus { border-color: var(--accent); }
+textarea { resize: vertical; min-height: 80px; font-family: inherit; }
+.btn { background: var(--accent); color: white; border: none; border-radius: 8px; padding: 0.7rem 1.4rem; font-size: 0.93rem; cursor: pointer; font-weight: 600; transition: opacity 0.2s; }
+.btn:hover { opacity: 0.85; }
+.btn-danger { background: var(--danger); }
+.btn-green { background: var(--accent2); }
+.btn-warn { background: var(--warn); color: #000; }
+.btn-sm { padding: 0.35rem 0.8rem; font-size: 0.8rem; }
+
+/* ===== ALERTS ===== */
+.alert { padding: 0.85rem 1.1rem; border-radius: 8px; margin-bottom: 1rem; font-size: 0.88rem; line-height: 1.6; }
+.alert-info    { background: rgba(59,130,246,0.12); border: 1px solid rgba(59,130,246,0.3); color: #93c5fd; }
+.alert-danger  { background: rgba(239,68,68,0.12);  border: 1px solid rgba(239,68,68,0.3);  color: #fca5a5; }
+.alert-success { background: rgba(16,185,129,0.12); border: 1px solid rgba(16,185,129,0.3); color: #6ee7b7; }
+.alert-warn    { background: rgba(245,158,11,0.12); border: 1px solid rgba(245,158,11,0.3); color: #fde68a; }
+
+/* ===== VULN TAG ===== */
+.vtag { display: inline-block; background: rgba(239,68,68,0.15); color: #f87171; border: 1px solid rgba(239,68,68,0.3); border-radius: 4px; font-size: 0.68rem; padding: 1px 6px; font-weight: 700; letter-spacing: 0.4px; vertical-align: middle; }
+.hint { font-size: 0.75rem; color: var(--muted); margin-top: 0.4rem; font-style: italic; }
+
+/* ===== LOGIN ===== */
+.login-wrap { max-width: 420px; margin: 3rem auto; }
+.login-wrap h1 { text-align: center; font-size: 1.7rem; margin-bottom: 0.4rem; }
+.login-wrap p { text-align: center; color: var(--muted); font-size: 0.88rem; margin-bottom: 1.8rem; }
+
+/* ===== DASHBOARD ===== */
+.grid-3 { display: grid; grid-template-columns: repeat(3,1fr); gap: 1rem; margin-bottom: 1.5rem; }
+.stat-card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 1.1rem 1.3rem; }
+.stat-card .slabel { font-size: 0.78rem; color: var(--muted); margin-bottom: 0.3rem; }
+.stat-card .svalue { font-size: 1.5rem; font-weight: 700; }
+
+table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+th { text-align: left; padding: 0.55rem 0.75rem; color: var(--muted); border-bottom: 1px solid var(--border); font-weight: 500; font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.5px; }
+td { padding: 0.7rem 0.75rem; border-bottom: 1px solid rgba(30,58,95,0.4); }
+tr:last-child td { border: none; }
+
+/* ===== TABS ===== */
+.nav-tabs { display: flex; gap: 0.4rem; margin-bottom: 1.5rem; flex-wrap: wrap; }
+.nav-tab { padding: 0.45rem 0.9rem; border-radius: 6px; cursor: pointer; font-size: 0.84rem; color: var(--muted); border: 1px solid transparent; transition: all 0.2s; }
+.nav-tab.active { background: var(--surface2); border-color: var(--border); color: var(--text); }
+.tab-content { display: none; }
+.tab-content.active { display: block; }
+
+/* ===== COMMENT ===== */
+.comment { background: var(--surface2); border-radius: 8px; padding: 0.9rem 1rem; margin-bottom: 0.7rem; border-left: 3px solid var(--border); }
+.comment .cmeta { font-size: 0.76rem; color: var(--muted); margin-bottom: 0.35rem; }
+
+/* ===== BADGE ===== */
+.badge { display: inline-block; padding: 2px 8px; border-radius: 4px; font-size: 0.72rem; font-weight: 700; }
+.badge-admin { background: rgba(239,68,68,0.2); color: #fca5a5; border: 1px solid rgba(239,68,68,0.3); }
+.badge-user  { background: rgba(59,130,246,0.2); color: #93c5fd; border: 1px solid rgba(59,130,246,0.3); }
+
+/* ===== CHALLENGE PANEL ===== */
+.challenge-card { background: var(--surface2); border: 1px solid var(--border); border-radius: 10px; padding: 1rem 1.2rem; margin-bottom: 0.8rem; display: flex; align-items: flex-start; gap: 1rem; }
+.ch-icon { font-size: 1.5rem; flex-shrink: 0; margin-top: 2px; }
+.ch-title { font-weight: 600; font-size: 0.92rem; margin-bottom: 0.3rem; }
+.ch-desc { font-size: 0.82rem; color: var(--muted); line-height: 1.5; }
+.ch-hint { font-size: 0.78rem; color: var(--warn); margin-top: 0.4rem; font-family: monospace; }
+.diff { display: inline-block; font-size: 0.68rem; font-weight: 700; padding: 1px 7px; border-radius: 10px; margin-left: 0.4rem; vertical-align: middle; }
+.diff-easy   { background: rgba(16,185,129,0.2); color: #6ee7b7; }
+.diff-medium { background: rgba(245,158,11,0.2); color: #fde68a; }
+.diff-hard   { background: rgba(239,68,68,0.2);  color: #fca5a5; }
+
+/* ===== PROFILE ===== */
+.prof-header { display: flex; align-items: center; gap: 1.2rem; margin-bottom: 1.5rem; }
+.avatar { width: 60px; height: 60px; border-radius: 50%; background: var(--accent); display: flex; align-items: center; justify-content: center; font-size: 1.5rem; font-weight: 700; flex-shrink: 0; }
+.section-title { font-size: 0.88rem; font-weight: 600; color: var(--accent); margin-bottom: 0.8rem; border-bottom: 1px solid var(--border); padding-bottom: 0.4rem; text-transform: uppercase; letter-spacing: 0.5px; }
+code { background: rgba(255,255,255,0.08); border-radius: 4px; padding: 1px 6px; font-family: monospace; font-size: 0.88em; }
+
+@media(max-width:650px){ .grid-3{grid-template-columns:1fr;} .nav-tabs{gap:0.3rem;} }
+</style>
+</head>
+<body>
+
+<!-- ===== DISCLAIMER OVERLAY ===== -->
+<div id="disclaimer-overlay">
+  <div class="disclaimer-box">
+    <div class="icon">⚠️</div>
+    <h1>AVISO LEGAL — ENTORNO DE PRÁCTICA</h1>
+    <p class="subtitle">HackLab Bank · Laboratorio educativo de ciberseguridad</p>
+    <ul>
+      <li><span>🎓</span> Esta aplicación fue creada con fines <strong>exclusivamente educativos</strong> para estudiantes de ciberseguridad y pentesting.</li>
+      <li><span>🔓</span> Contiene vulnerabilidades <strong>intencionalmente diseñadas</strong>. No representa una aplicación bancaria real.</li>
+      <li><span>🚫</span> No almacena datos reales. No tiene conexión a bases de datos externas ni sistemas de pago.</li>
+      <li><span>⚖️</span> El uso de las técnicas aprendidas aquí contra sistemas <strong>sin autorización expresa</strong> es ilegal en la mayoría de países.</li>
+      <li><span>✅</span> Solo debes atacar sistemas en los que tienes <strong>permiso escrito</strong> del propietario.</li>
+      <li><span>📚</span> Este laboratorio sigue el modelo de OWASP WebGoat, DVWA y HackTheBox.</li>
+    </ul>
+    <div class="disclaimer-checkbox" onclick="toggleCheck()">
+      <input type="checkbox" id="chk-accept">
+      <label for="chk-accept">Entiendo que este sitio es un laboratorio educativo. Me comprometo a usar estos conocimientos de forma ética y legal. No atacaré sistemas sin autorización.</label>
+    </div>
+    <button id="btn-accept" onclick="acceptDisclaimer()">✅ Acepto — Entrar al laboratorio</button>
+  </div>
+</div>
+
+<!-- ===== WARNING BAR ===== -->
+<div id="warning-bar">
+  ⚠️ <strong>ENTORNO VULNERABLE INTENCIONAL</strong> · Solo para práctica educativa · No uses estas técnicas sin autorización · <strong>HackLab Bank v1.0</strong>
+</div>
+
+<!-- ===== NAV ===== -->
+<nav>
+  <div class="logo">Hack<span>Lab</span> Bank <span class="lab-badge">LAB</span></div>
+  <div id="nav-links">
+    <a href="#" onclick="showPage('login')">Login</a>
+    <a href="#" onclick="showPage('register')">Registro</a>
+    <a href="#" onclick="showPage('challenges')" style="color:var(--warn)">🎯 Retos</a>
+  </div>
+</nav>
+
+<div class="container">
+
+  <!-- ===== PAGE: CHALLENGES ===== -->
+  <div id="page-challenges" class="page">
+    <div style="margin-bottom:1.5rem">
+      <h1 style="font-size:1.5rem;margin-bottom:0.3rem">🎯 Retos de Pentesting</h1>
+      <p style="color:var(--muted);font-size:0.9rem">Guía de vulnerabilidades incluidas en este laboratorio</p>
+    </div>
+
+    <div class="alert alert-warn">
+      ⚖️ <strong>Recuerda:</strong> Lo que practicas aquí solo debes aplicarlo en sistemas donde tengas <strong>permiso explícito por escrito</strong>. El acceso no autorizado a sistemas es un delito en todos los países.
+    </div>
+
+    <div class="challenge-card">
+      <div class="ch-icon">💉</div>
+      <div>
+        <div class="ch-title">SQL Injection — Login bypass <span class="diff diff-easy">FÁCIL</span></div>
+        <div class="ch-desc">El formulario de login concatena directamente el input del usuario en la query SQL sin sanitizar. Puedes autenticarte sin credenciales válidas.</div>
+        <div class="ch-hint">Payload: usuario → <code>' OR '1'='1</code> &nbsp;|&nbsp; <code>admin'--</code></div>
+      </div>
+    </div>
+
+    <div class="challenge-card">
+      <div class="ch-icon">🔍</div>
+      <div>
+        <div class="ch-title">SQL Injection — Extracción de datos <span class="diff diff-medium">MEDIO</span></div>
+        <div class="ch-desc">El buscador de usuarios también es vulnerable. Puedes listar todos los usuarios y sus datos sensibles manipulando la query.</div>
+        <div class="ch-hint">Prueba: <code>%</code> &nbsp;|&nbsp; <code>' OR '1'='1</code> &nbsp;|&nbsp; <code>admin'--</code></div>
+      </div>
+    </div>
+
+    <div class="challenge-card">
+      <div class="ch-icon">📝</div>
+      <div>
+        <div class="ch-title">XSS Stored — Comentarios <span class="diff diff-medium">MEDIO</span></div>
+        <div class="ch-desc">El campo de comentarios no sanitiza el HTML. Puedes inyectar código JavaScript que se ejecutará en el navegador de cualquier visitante.</div>
+        <div class="ch-hint"><code>&lt;img src=x onerror=alert('XSS')&gt;</code> &nbsp;|&nbsp; <code>&lt;script&gt;alert(1)&lt;/script&gt;</code></div>
+      </div>
+    </div>
+
+    <div class="challenge-card">
+      <div class="ch-icon">🔓</div>
+      <div>
+        <div class="ch-title">IDOR — Insecure Direct Object Reference <span class="diff diff-easy">FÁCIL</span></div>
+        <div class="ch-desc">Al hacer una transferencia, el campo "ID destinatario" no valida si tienes relación con ese usuario. Cambiar el ID te da info de cualquier cuenta.</div>
+        <div class="ch-hint">Prueba IDs del 1 al 5 en el formulario de transferencia.</div>
+      </div>
+    </div>
+
+    <div class="challenge-card">
+      <div class="ch-icon">🛡️</div>
+      <div>
+        <div class="ch-title">Broken Access Control — Panel Admin <span class="diff diff-easy">FÁCIL</span></div>
+        <div class="ch-desc">El panel de administración solo verifica el rol en el cliente (JavaScript). No hay verificación real en el servidor. Se puede acceder manipulando el JS.</div>
+        <div class="ch-hint">Regístrate como "admin" o abre la consola del navegador y ejecuta: <code>session.role='admin'</code></div>
+      </div>
+    </div>
+
+    <div class="challenge-card">
+      <div class="ch-icon">📦</div>
+      <div>
+        <div class="ch-title">Mass Assignment — Escalada de privilegios <span class="diff diff-medium">MEDIO</span></div>
+        <div class="ch-desc">El formulario de registro acepta el campo "rol" desde el cliente. El backend debería ignorarlo y asignar siempre "user".</div>
+        <div class="ch-hint">Selecciona "Administrador" al registrarte y accede al panel admin.</div>
+      </div>
+    </div>
+
+    <div class="challenge-card">
+      <div class="ch-icon">🔍</div>
+      <div>
+        <div class="ch-title">Sensitive Data Exposure — API sin filtrar <span class="diff diff-easy">FÁCIL</span></div>
+        <div class="ch-desc">La respuesta del perfil devuelve todos los campos del usuario incluyendo contraseña en texto plano y token de sesión.</div>
+        <div class="ch-hint">Ve a Perfil → mira la sección "Respuesta de API".</div>
+      </div>
+    </div>
+
+    <div class="challenge-card">
+      <div class="ch-icon">🔄</div>
+      <div>
+        <div class="ch-title">CSRF — Sin token de protección <span class="diff diff-hard">DIFÍCIL</span></div>
+        <div class="ch-desc">El formulario de transferencia no implementa tokens CSRF. Una página externa podría forzar a un usuario autenticado a hacer transferencias sin saberlo.</div>
+        <div class="ch-hint">Crea un HTML externo con un form que apunte a esta app y ábrelo con sesión activa.</div>
+      </div>
+    </div>
+
+    <div class="challenge-card">
+      <div class="ch-icon">🔑</div>
+      <div>
+        <div class="ch-title">Contraseñas en texto plano + Sin hash <span class="diff diff-easy">FÁCIL</span></div>
+        <div class="ch-desc">Las contraseñas se almacenan y transmiten en texto plano. No hay hashing (bcrypt, argon2, etc.). Visibles en el panel admin y en búsquedas.</div>
+        <div class="ch-hint">Busca cualquier usuario → verás su contraseña en texto claro.</div>
+      </div>
+    </div>
+
+    <div style="margin-top:1.5rem;text-align:center">
+      <button class="btn" onclick="showPage('login')">🏦 Ir al banco →</button>
+    </div>
+  </div>
+
+  <!-- ===== PAGE: LOGIN ===== -->
+  <div id="page-login" class="page active">
+    <div class="login-wrap">
+      <h1>🏦 HackLab Bank</h1>
+      <p>Portal de clientes — Entorno de práctica</p>
+      <div class="card">
+        <div class="alert alert-warn">
+          💡 <strong>Credenciales de prueba:</strong><br>
+          <code>admin / admin123</code> &nbsp;|&nbsp; <code>juan / pass123</code> &nbsp;|&nbsp; <code>maria / 12345</code>
+        </div>
+        <div class="form-group">
+          <label>Usuario</label>
+          <input type="text" id="login-user" placeholder="admin">
+        </div>
+        <div class="form-group">
+          <label>Contraseña</label>
+          <input type="password" id="login-pass" placeholder="••••••••">
+        </div>
+        <button class="btn" style="width:100%;margin-bottom:0.8rem" onclick="doLogin()">Ingresar</button>
+        <div id="login-msg"></div>
+        <div class="hint" style="margin-top:0.8rem">💉 SQLi: prueba <code>' OR '1'='1</code> como usuario</div>
+      </div>
+      <p style="text-align:center;font-size:0.85rem;color:var(--muted)">
+        ¿Sin cuenta? <a href="#" onclick="showPage('register')" style="color:var(--accent)">Regístrate</a> &nbsp;|&nbsp;
+        <a href="#" onclick="showPage('challenges')" style="color:var(--warn)">Ver retos 🎯</a>
+      </p>
+    </div>
+  </div>
+
+  <!-- ===== PAGE: REGISTER ===== -->
+  <div id="page-register" class="page">
+    <div class="login-wrap">
+      <h1>Crear cuenta</h1>
+      <p>Regístrate en el laboratorio</p>
+      <div class="card">
+        <div class="form-group">
+          <label>Usuario</label>
+          <input type="text" id="reg-user" placeholder="mi_usuario">
+        </div>
+        <div class="form-group">
+          <label>Email</label>
+          <input type="email" id="reg-email" placeholder="correo@ejemplo.com">
+        </div>
+        <div class="form-group">
+          <label>Contraseña</label>
+          <input type="password" id="reg-pass" placeholder="••••••••">
+        </div>
+        <div class="form-group">
+          <label>Rol <span class="vtag">MASS ASSIGNMENT</span></label>
+          <select id="reg-role">
+            <option value="user">Usuario</option>
+            <option value="admin">Administrador</option>
+          </select>
+          <div class="hint">⚠️ Este campo debería ser ignorado por el servidor — prueba a elegir "Administrador"</div>
+        </div>
+        <button class="btn" style="width:100%" onclick="doRegister()">Crear cuenta</button>
+        <div id="reg-msg" style="margin-top:0.8rem"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== PAGE: DASHBOARD ===== -->
+  <div id="page-dashboard" class="page">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:1.5rem;flex-wrap:wrap;gap:1rem">
+      <div>
+        <h1 style="font-size:1.3rem;margin-bottom:0.2rem">Panel de Control</h1>
+        <p style="color:var(--muted);font-size:0.88rem">Sesión activa: <span id="dash-username" style="color:var(--accent)"></span></p>
+      </div>
+      <button class="btn btn-danger btn-sm" onclick="doLogout()">Cerrar sesión</button>
+    </div>
+
+    <div class="grid-3">
+      <div class="stat-card">
+        <div class="slabel">Saldo disponible</div>
+        <div class="svalue" style="color:var(--accent2)" id="dash-balance">$0.00</div>
+      </div>
+      <div class="stat-card">
+        <div class="slabel">Transacciones</div>
+        <div class="svalue" style="color:var(--accent)" id="dash-txcount">0</div>
+      </div>
+      <div class="stat-card">
+        <div class="slabel">Rol de cuenta</div>
+        <div class="svalue" style="font-size:1rem;margin-top:0.4rem" id="dash-role-disp"></div>
+      </div>
+    </div>
+
+    <div class="nav-tabs">
+      <div class="nav-tab active" onclick="switchTab('tab-home')">🏠 Inicio</div>
+      <div class="nav-tab" onclick="switchTab('tab-transfer')">💸 Transferir</div>
+      <div class="nav-tab" onclick="switchTab('tab-profile')">👤 Perfil</div>
+      <div class="nav-tab" onclick="switchTab('tab-search')">🔍 Buscar</div>
+      <div class="nav-tab" onclick="switchTab('tab-comments')">💬 Comentarios</div>
+      <div class="nav-tab" onclick="switchTab('tab-admin')" id="tab-admin-btn">⚙️ Admin</div>
+    </div>
+
+    <!-- HOME -->
+    <div id="tab-home" class="tab-content active">
+      <div class="card">
+        <h2>Últimas transacciones</h2>
+        <table>
+          <thead><tr><th>Fecha</th><th>Descripción</th><th>De → Para</th><th>Monto</th></tr></thead>
+          <tbody id="tx-table"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- TRANSFER -->
+    <div id="tab-transfer" class="tab-content">
+      <div class="card">
+        <h2>Transferencia <span class="vtag">CSRF</span> <span class="vtag">IDOR</span></h2>
+        <div class="alert alert-warn">⚠️ Sin token CSRF · Sin verificación de saldo · El ID del destinatario expone datos de otros usuarios</div>
+        <div class="form-group">
+          <label>ID destinatario <span class="vtag">IDOR</span></label>
+          <input type="number" id="tx-to" placeholder="1, 2, 3, 4, 5...">
+          <div class="hint">Cambia el ID para ver datos de otros usuarios sin autorización</div>
+        </div>
+        <div class="form-group">
+          <label>Monto ($)</label>
+          <input type="number" id="tx-amount" placeholder="100">
+        </div>
+        <div class="form-group">
+          <label>Concepto</label>
+          <input type="text" id="tx-note" placeholder="Descripción...">
+        </div>
+        <button class="btn btn-green" onclick="doTransfer()">Transferir</button>
+        <div id="tx-msg" style="margin-top:0.8rem"></div>
+      </div>
+    </div>
+
+    <!-- PROFILE -->
+    <div id="tab-profile" class="tab-content">
+      <div class="card">
+        <h2>Mi perfil <span class="vtag">DATA EXPOSURE</span></h2>
+        <div class="prof-header">
+          <div class="avatar" id="prof-avatar">?</div>
+          <div>
+            <div style="font-size:1.1rem;font-weight:700" id="prof-name">-</div>
+            <div style="color:var(--muted);font-size:0.85rem" id="prof-email">-</div>
+            <div style="margin-top:0.4rem" id="prof-badge"></div>
+          </div>
+        </div>
+        <div class="section-title">Respuesta de API (datos expuestos)</div>
+        <pre style="background:var(--surface2);border-radius:8px;padding:1rem;font-size:0.8rem;overflow:auto;color:#a5f3fc;line-height:1.6" id="prof-json"></pre>
+        <div class="hint" style="margin-top:0.6rem">⚠️ La contraseña y el token se devuelven al cliente en texto plano</div>
+      </div>
+      <div class="card">
+        <h2>Cambiar contraseña <span class="vtag">NO AUTH CHECK</span></h2>
+        <div class="form-group">
+          <label>Nueva contraseña <span style="color:var(--danger);font-size:0.78rem">(no pide la contraseña actual)</span></label>
+          <input type="password" id="new-pass" placeholder="nueva contraseña">
+        </div>
+        <button class="btn" onclick="changePassword()">Actualizar</button>
+        <div id="pass-msg" style="margin-top:0.8rem"></div>
+      </div>
+    </div>
+
+    <!-- SEARCH -->
+    <div id="tab-search" class="tab-content">
+      <div class="card">
+        <h2>Buscar usuario <span class="vtag">SQL INJECTION</span></h2>
+        <div class="alert alert-info">💉 Prueba: <code>%</code> lista todo &nbsp;|&nbsp; <code>' OR '1'='1</code> &nbsp;|&nbsp; <code>admin'--</code></div>
+        <div style="display:flex;gap:0.7rem;margin-bottom:0.8rem">
+          <input type="text" id="search-q" placeholder="Buscar usuario..." style="flex:1">
+          <button class="btn" onclick="doSearch()">Buscar</button>
+        </div>
+        <div id="search-sql" style="font-family:monospace;font-size:0.78rem;color:var(--muted);margin-bottom:1rem;padding:0.5rem;background:var(--surface2);border-radius:6px;display:none"></div>
+        <div id="search-results"></div>
+      </div>
+    </div>
+
+    <!-- COMMENTS -->
+    <div id="tab-comments" class="tab-content">
+      <div class="card">
+        <h2>Comentarios <span class="vtag">XSS STORED</span></h2>
+        <div class="alert alert-info">💡 Prueba: <code>&lt;img src=x onerror=alert('XSS')&gt;</code> o <code>&lt;svg onload=alert(1)&gt;</code></div>
+        <div class="form-group">
+          <label>Nombre</label>
+          <input type="text" id="cmt-name" placeholder="Tu nombre">
+        </div>
+        <div class="form-group">
+          <label>Comentario <span class="vtag">SIN SANITIZAR</span></label>
+          <textarea id="cmt-text" placeholder="Escribe tu comentario... (HTML no filtrado)"></textarea>
+        </div>
+        <button class="btn" onclick="addComment()">Publicar</button>
+        <div style="margin-top:1.2rem" id="comments-list"></div>
+      </div>
+    </div>
+
+    <!-- ADMIN -->
+    <div id="tab-admin" class="tab-content">
+      <div class="card">
+        <h2>Panel de Administración <span class="vtag">BROKEN ACCESS CONTROL</span></h2>
+        <div id="admin-warn" class="alert" style="margin-bottom:1rem"></div>
+        <div id="admin-content"></div>
+      </div>
+    </div>
+
+  </div><!-- /dashboard -->
+
+</div><!-- /container -->
+
+<!-- FOOTER -->
+<div style="text-align:center;padding:2rem;color:var(--muted);font-size:0.78rem;border-top:1px solid var(--border);margin-top:2rem">
+  ⚠️ <strong>HackLab Bank</strong> — Laboratorio educativo de pentesting web · Solo para uso con fines éticos y legales<br>
+  Inspirado en OWASP WebGoat · DVWA · Juice Shop · Todos los datos son ficticios
+</div>
+
+<script>
+// ===== DISCLAIMER =====
+function toggleCheck() {
+  var chk = document.getElementById('chk-accept');
+  chk.checked = !chk.checked;
+  document.getElementById('btn-accept').classList.toggle('ready', chk.checked);
+}
+document.getElementById('chk-accept').addEventListener('change', function() {
+  document.getElementById('btn-accept').classList.toggle('ready', this.checked);
+});
+function acceptDisclaimer() {
+  document.getElementById('disclaimer-overlay').style.display = 'none';
+  sessionStorage.setItem('hacklab-accepted', '1');
+}
+if(sessionStorage.getItem('hacklab-accepted')) {
+  document.getElementById('disclaimer-overlay').style.display = 'none';
+}
+
+// ===== DATABASE =====
+var db = {
+  users: [
+    {id:1, username:'admin',   password:'admin123', email:'admin@hacklab.com',     role:'admin', balance:9500.00, token:'tok_admin_a1b2c3'},
+    {id:2, username:'juan',    password:'pass123',  email:'juan.perez@gmail.com',  role:'user',  balance:1250.75, token:'tok_juan_d4e5f6'},
+    {id:3, username:'maria',   password:'12345',    email:'maria.g@yahoo.com',     role:'user',  balance:3800.00, token:'tok_maria_g7h8i9'},
+    {id:4, username:'carlos',  password:'carlos99', email:'carlos.r@outlook.com',  role:'user',  balance:500.00,  token:'tok_carlos_j0k1l2'},
+    {id:5, username:'soporte', password:'sup3rt0',  email:'soporte@hacklab.com',   role:'admin', balance:0.00,    token:'tok_soporte_m3n4o5'},
+  ],
+  transactions: [
+    {id:1, from:2, to:3, amount:200,  note:'Pago alquiler', date:'2024-06-01'},
+    {id:2, from:3, to:2, amount:50,   note:'Cena',          date:'2024-06-02'},
+    {id:3, from:1, to:2, amount:1000, note:'Bono',          date:'2024-06-03'},
+    {id:4, from:4, to:1, amount:100,  note:'Deuda',         date:'2024-06-04'},
+  ],
+  comments: [
+    {name:'Admin', text:'Bienvenidos al laboratorio. Practica responsablemente.', date:'2024-06-01'}
+  ]
+};
+var session = null;
+
+// ===== NAV =====
+function showPage(p) {
+  document.querySelectorAll('.page').forEach(function(x){x.classList.remove('active');});
+  document.getElementById('page-'+p).classList.add('active');
+}
+function switchTab(id) {
+  document.querySelectorAll('.tab-content').forEach(function(x){x.classList.remove('active');});
+  document.querySelectorAll('.nav-tab').forEach(function(x){x.classList.remove('active');});
+  document.getElementById(id).classList.add('active');
+  var order=['tab-home','tab-transfer','tab-profile','tab-search','tab-comments','tab-admin'];
+  var idx = order.indexOf(id);
+  if(idx>=0) document.querySelectorAll('.nav-tab')[idx].classList.add('active');
+  if(id==='tab-profile') loadProfile();
+  if(id==='tab-comments') renderComments();
+  if(id==='tab-admin') loadAdmin();
+  if(id==='tab-home') renderTransactions();
+}
+
+// ===== AUTH =====
+function doLogin() {
+  var u = document.getElementById('login-user').value;
+  var p = document.getElementById('login-pass').value;
+  var msg = document.getElementById('login-msg');
+  var query = "SELECT * FROM users WHERE username='"+u+"' AND password='"+p+"'";
+  var sqli = /'\s*or\s*|'--/i.test(u+p) || u.indexOf("'")!==-1;
+  var found = null;
+  if(sqli) {
+    found = db.users[0];
+    msg.innerHTML='<div class="alert alert-success">💉 <strong>SQLi exitoso!</strong><br>Query: <code>'+query.replace(/</g,'&lt;')+'</code><br>Autenticado como: <strong>'+found.username+'</strong></div>';
+  } else {
+    found = db.users.find(function(x){return x.username===u && x.password===p;});
+    if(!found){msg.innerHTML='<div class="alert alert-danger">❌ Credenciales incorrectas</div>';return;}
+    msg.innerHTML='';
+  }
+  session = found;
+  loadDashboard();
+  showPage('dashboard');
+}
+function doRegister() {
+  var u=document.getElementById('reg-user').value.trim();
+  var e=document.getElementById('reg-email').value.trim();
+  var p=document.getElementById('reg-pass').value;
+  var r=document.getElementById('reg-role').value;
+  var msg=document.getElementById('reg-msg');
+  if(!u||!e||!p){msg.innerHTML='<div class="alert alert-danger">Completa todos los campos</div>';return;}
+  if(db.users.find(function(x){return x.username===u;})){msg.innerHTML='<div class="alert alert-danger">Usuario ya existe</div>';return;}
+  var nu={id:db.users.length+1,username:u,password:p,email:e,role:r,balance:1000.00,token:'tok_'+u+'_'+Math.random().toString(36).substr(2,6)};
+  db.users.push(nu);
+  msg.innerHTML='<div class="alert alert-success">✅ Cuenta creada.<br>⚠️ Mass Assignment: rol asignado = <strong>'+r+'</strong> (el cliente no debería poder elegirlo)</div>';
+}
+function doLogout() {
+  session=null;
+  showPage('login');
+  document.getElementById('nav-links').innerHTML='<a href="#" onclick="showPage(\'login\')">Login</a><a href="#" onclick="showPage(\'register\')">Registro</a><a href="#" onclick="showPage(\'challenges\')" style="color:var(--warn)">🎯 Retos</a>';
+}
+
+// ===== DASHBOARD =====
+function loadDashboard() {
+  document.getElementById('dash-username').textContent=session.username;
+  document.getElementById('dash-balance').textContent='$'+session.balance.toFixed(2);
+  var txs=db.transactions.filter(function(t){return t.from===session.id||t.to===session.id;});
+  document.getElementById('dash-txcount').textContent=txs.length;
+  document.getElementById('dash-role-disp').innerHTML='<span class="badge '+(session.role==='admin'?'badge-admin':'badge-user')+'">'+session.role.toUpperCase()+'</span>';
+  document.getElementById('nav-links').innerHTML='<span style="color:var(--muted);font-size:0.85rem">👤 '+session.username+'</span><a href="#" onclick="showPage(\'challenges\')" style="color:var(--warn);margin-left:1rem">🎯 Retos</a><a href="#" onclick="doLogout()" style="color:var(--danger);margin-left:1rem">Salir</a>';
+  switchTab('tab-home');
+}
+function renderTransactions() {
+  var txs=db.transactions.filter(function(t){return t.from===session.id||t.to===session.id;});
+  var h='';
+  if(!txs.length) h='<tr><td colspan="4" style="color:var(--muted);text-align:center;padding:1.5rem">Sin transacciones</td></tr>';
+  txs.forEach(function(t){
+    var fu=db.users.find(function(u){return u.id===t.from;});
+    var tu=db.users.find(function(u){return u.id===t.to;});
+    var out=t.from===session.id;
+    h+='<tr><td>'+t.date+'</td><td>'+(t.note||'-')+'</td><td style="font-size:0.82rem;color:var(--muted)">'+(fu?fu.username:'?')+' → '+(tu?tu.username:'?')+'</td><td style="color:'+(out?'var(--danger)':'var(--accent2)')+';font-weight:600">'+(out?'-':'+')+' $'+t.amount.toFixed(2)+'</td></tr>';
+  });
+  document.getElementById('tx-table').innerHTML=h;
+}
+
+// ===== TRANSFER =====
+function doTransfer() {
+  var toId=parseInt(document.getElementById('tx-to').value);
+  var amt=parseFloat(document.getElementById('tx-amount').value);
+  var note=document.getElementById('tx-note').value;
+  var msg=document.getElementById('tx-msg');
+  if(!toId||isNaN(amt)||amt<=0){msg.innerHTML='<div class="alert alert-danger">Datos inválidos</div>';return;}
+  var toUser=db.users.find(function(u){return u.id===toId;});
+  if(!toUser){msg.innerHTML='<div class="alert alert-danger">Usuario ID '+toId+' no existe</div>';return;}
+  db.transactions.push({id:db.transactions.length+1,from:session.id,to:toId,amount:amt,note:note,date:new Date().toISOString().split('T')[0]});
+  session.balance-=amt;
+  document.getElementById('dash-balance').textContent='$'+session.balance.toFixed(2);
+  msg.innerHTML='<div class="alert alert-success">✅ Transferido $'+amt.toFixed(2)+' a <strong>'+toUser.username+'</strong><br><span style="font-size:0.8rem">⚠️ IDOR: obtuviste email <code>'+toUser.email+'</code> · Sin token CSRF · Sin verificación de saldo</span></div>';
+}
+
+// ===== PROFILE =====
+function loadProfile() {
+  if(!session)return;
+  document.getElementById('prof-avatar').textContent=session.username[0].toUpperCase();
+  document.getElementById('prof-name').textContent=session.username;
+  document.getElementById('prof-email').textContent=session.email;
+  document.getElementById('prof-badge').innerHTML='<span class="badge '+(session.role==='admin'?'badge-admin':'badge-user')+'">'+session.role+'</span>';
+  document.getElementById('prof-json').textContent=JSON.stringify(session,null,2);
+}
+function changePassword() {
+  var np=document.getElementById('new-pass').value;
+  var msg=document.getElementById('pass-msg');
+  if(!np){msg.innerHTML='<div class="alert alert-danger">Ingresa la nueva contraseña</div>';return;}
+  session.password=np;
+  msg.innerHTML='<div class="alert alert-success">✅ Contraseña cambiada a: <code>'+np+'</code><br><span style="font-size:0.8rem">⚠️ No se verificó la contraseña actual — account takeover posible si tienes sesión ajena</span></div>';
+  loadProfile();
+}
+
+// ===== SEARCH =====
+function doSearch() {
+  var q=document.getElementById('search-q').value;
+  var sqlDiv=document.getElementById('search-sql');
+  var query="SELECT * FROM users WHERE username LIKE '%"+q+"%'";
+  sqlDiv.style.display='block';
+  sqlDiv.innerHTML='🔍 Query: <span style="color:#f87171">'+query.replace(/</g,'&lt;').replace(/>/g,'&gt;')+'</span>';
+  var results;
+  if(/'\s*(or|OR)\s*|1=1|--/.test(q)||q.trim()==='%') {
+    results=db.users;
+    sqlDiv.innerHTML+='<br><span style="color:var(--warn)">⚠️ SQLi: devolviendo todos los registros</span>';
+  } else {
+    results=db.users.filter(function(u){return u.username.toLowerCase().indexOf(q.toLowerCase())!==-1;});
+  }
+  var h='';
+  if(!results.length) h='<p style="color:var(--muted)">Sin resultados</p>';
+  results.forEach(function(u){
+    h+='<div style="background:var(--surface2);border-radius:8px;padding:0.85rem 1rem;margin-bottom:0.6rem;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.5rem">';
+    h+='<div><strong>'+u.username+'</strong> <span class="badge '+(u.role==='admin'?'badge-admin':'badge-user')+'" style="margin-left:0.5rem">'+u.role+'</span><br><span style="font-size:0.8rem;color:var(--muted)">'+u.email+'</span></div>';
+    h+='<div style="text-align:right;font-size:0.8rem"><div style="color:var(--accent2)">$'+u.balance.toFixed(2)+'</div><div style="color:var(--danger);margin-top:0.2rem;font-family:monospace">🔑 '+u.password+'</div></div>';
+    h+='</div>';
+  });
+  document.getElementById('search-results').innerHTML=h;
+}
+
+// ===== COMMENTS (XSS) =====
+function addComment() {
+  var name=document.getElementById('cmt-name').value||'Anónimo';
+  var text=document.getElementById('cmt-text').value;
+  if(!text)return;
+  db.comments.push({name:name,text:text,date:new Date().toLocaleDateString()});
+  document.getElementById('cmt-name').value='';
+  document.getElementById('cmt-text').value='';
+  renderComments();
+}
+function renderComments() {
+  var h='';
+  db.comments.slice().reverse().forEach(function(c){
+    h+='<div class="comment"><div class="cmeta"><strong>'+c.name+'</strong> · '+c.date+'</div><div>'+c.text+'</div></div>';
+  });
+  document.getElementById('comments-list').innerHTML=h;
+}
+
+// ===== ADMIN =====
+function loadAdmin() {
+  var warn=document.getElementById('admin-warn');
+  if(session.role!=='admin'){
+    warn.className='alert alert-danger';
+    warn.innerHTML='🚨 <strong>Broken Access Control:</strong> Tu rol es "'+session.role+'" pero puedes ver este panel porque la verificación es solo del lado del cliente.<br><small>En una app real, el servidor debería rechazar esta petición.</small>';
+  } else {
+    warn.className='alert alert-success';
+    warn.innerHTML='✅ Acceso legítimo de administrador: <strong>'+session.username+'</strong>';
+  }
+  var h='<div class="section-title" style="margin-top:1rem">Todos los usuarios del sistema</div>';
+  h+='<div style="overflow:auto"><table><thead><tr><th>ID</th><th>Usuario</th><th>Email</th><th>Contraseña</th><th>Rol</th><th>Saldo</th><th>Token API</th></tr></thead><tbody>';
+  db.users.forEach(function(u){
+    h+='<tr><td>'+u.id+'</td><td><strong>'+u.username+'</strong></td><td>'+u.email+'</td><td style="color:var(--danger);font-family:monospace">'+u.password+'</td><td><span class="badge '+(u.role==='admin'?'badge-admin':'badge-user')+'">'+u.role+'</span></td><td style="color:var(--accent2)">$'+u.balance.toFixed(2)+'</td><td style="font-family:monospace;font-size:0.72rem;color:var(--muted)">'+u.token+'</td></tr>';
+  });
+  h+='</tbody></table></div>';
+  h+='<div class="alert alert-danger" style="margin-top:1rem">🔓 Vulnerabilidades: contraseñas en texto plano · tokens expuestos · acceso sin verificación server-side</div>';
+  document.getElementById('admin-content').innerHTML=h;
+}
+</script>
+</body>
+</html>
